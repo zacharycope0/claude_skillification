@@ -49,7 +49,8 @@ Status: **brainstormed, not built yet.** This repo currently contains only this 
   - It zips **the full repo as the user has updated it, including `.git`**, so their local commits on `user/<username>` come through intact. Zach then pushes the branch for them.
   - It notes in CLAUDE.md that the user is on the zip route.
   - It must use Python `zipfile` (see the Cowork constraints).
-  - Inferred, not confirmed: it should skip files excluded by `.gitignore` (user data, the local config), since those must never leave the user's machine through the repo.
+  - It **includes the local config** (gitignored but zipped), since it gives `/consolidate-workflow` useful context about the user.
+  - As a backstop it skips any other gitignored files. User data should never be in the repo folder in the first place, though.
 
 ### In Zach's personal repo (`~/Code_WSL/claude_code_skills`), NOT here
 
@@ -59,6 +60,7 @@ Status: **brainstormed, not built yet.** This repo currently contains only this 
   - Merges each user's partial workflow map into one org-level **`WORKFLOW.md`** on `main`. That file is the "how to use the combined skills together" documentation.
   - **Reads `user/*` branches directly. There are no PRs.**
   - Offers to **import emailed zips** from zip-only users. Zach pushes each as the user's `user/<username>` branch off `main`, preserving their local commits, before auditing.
+  - It may read the user's local config from the zip for context, but must **never commit it** to the org repo, because it holds that user's private context.
   - Updates the changelog and cuts a release tag.
   - Optionally offers to merge a newer template release first. Zach sometimes declines when the org's current setup is working well.
   - **It must not hardcode the template's format.** It reads `REPO_SPEC.md` from the org repo at runtime, checks `spec_version` in the manifest, and **stops if the spec version is newer than it understands.** That way it always follows the current `claude_skillification` format and can handle org repos on different template versions.
@@ -87,9 +89,10 @@ Status: **brainstormed, not built yet.** This repo currently contains only this 
 - **Private skills.** When building a skill, Claude asks whether it is private.
   - Private skills **live only in the user's Claude app**, uploaded through the GUI or saved from a proposal card. They are never stored in the repo folder, not even gitignored.
   - Shared skills must not contain client-specific details; those go in the local config or `ORG_CONTEXT.md`.
-- **Public (repo) skills must run with the repo folder available.** They should always be run in Cowork or Claude Code with the repo folder connected, so they can update the repo: their own `SKILL.md`, scripts, `FEEDBACK.md`, the manifest, and `dist/`. Each public skill should check at startup that it can reach the repo folder. If it can't, it should tell the user how to connect the folder rather than silently running without it. (The startup check is inferred from this rule, not explicitly specified.)
+- **Public (repo) skills must run with the repo folder available.** They should always be run in Cowork or Claude Code with the repo folder connected, so they can update the repo: their own `SKILL.md`, scripts, `FEEDBACK.md`, the manifest, and `dist/`. Each public skill should check at startup that it can reach the repo folder. If it can't, it should tell the user how to connect the folder rather than silently running without it. Private skills are exempt, since the GUI handles them.
 - **User identity.** Defaults to the git username. If there is none (for example, a zip-only user), the agent asks for a short, stable name and saves it to the local config, and notes it in CLAUDE.md. It becomes the `<username>-` prefix.
 - **What gets committed: only `.md` (skills, CLAUDE, README, docs) and scripts (usually `.py`).** User data such as CSVs, PDFs, and docs must never be committed. Use an **allowlist `.gitignore`**: ignore `*`, then un-ignore directories, `*.md`, `*.py`, the manifest, and `dist/*.zip`. A Python pre-commit check should also reject files over **1 MB**.
+- **User data never goes in the repo folder at all**, not even gitignored. Skills that work with user data (CSVs, PDFs, docs, and so on) read from and write to a data location outside the repo folder. The allowlist `.gitignore` and the size check are only backstops. The exact data location is delegated to Claude Code; record it in `REPO_SPEC.md`.
 - **`dist/*.zip` is committed on `main`.** This differs from `claude_code_skills`, which ignores `dist/`. GUI users get the zips by downloading the repo. Each release rebuilds `dist/` with a script. The agent is responsible for running the dist build script whenever skills change locally, and on every `/sync-from-main`.
 - **Versioning and revert.** Each consolidation is a release tag, and a changelog keyed by tag records what changed. If users dislike a change, it should be easy to go back to the previous tag/hash, or have Claude amend the commit to restore what was lost.
 - **Scripts over prose.** Always look for chances to move repeatable steps into scripts so workflows are reproducible once the data is standardized. Use Python unless there is a good reason not to.
