@@ -15,7 +15,9 @@ After a week or two, Zach runs `/consolidate-workflow` from his personal skills 
 
 The goal is for small, non-technical orgs to end up with their own software, automations, and data-science workflows, distilled from what their people actually do.
 
-Status: **brainstormed, not built yet.** This repo currently contains only `LICENSE`.
+Status: **brainstormed, not built yet.** This repo currently contains only this file. The MIT `LICENSE` was deliberately removed so private client repos don't inherit it.
+
+**Once the skills exist,** move the template-development notes in this file to `docs/TEMPLATE_DEVELOPMENT.md`. The root `CLAUDE.md` then becomes the user-facing, operational one that org repos inherit.
 
 ## Repo topology (decided)
 
@@ -23,7 +25,7 @@ Status: **brainstormed, not built yet.** This repo currently contains only `LICE
 - **One private GitHub repo per org/project.** Each is created as a **plain private repo with a `template` git remote** that points at this repo, so template releases can be merged in later. Org-specific context lives in that org repo.
 - **Within an org repo:**
   - `main` holds the org's common skills. **Only Zach can push to `main`**, enforced with GitHub branch protection. Users can read it, which they need for syncing.
-  - Each user has their own branch. All user branches start from the same release tag.
+  - Each user has their own branch, named **`user/<username>`**. All user branches start from the same release tag.
   - **Release tags** (e.g. `v0.3`) are cut by each `/consolidate-workflow` run. Users sync to tags, not to the tip of `main`.
 - **Consolidation is never cross-org.** An org running several project repos might later want common skills shared between them. That is explicitly out of scope for now.
 - Expected scale is 1-20 users per org, with fewer than 5 at first. Users have write access to the org repo (but not to `main`).
@@ -36,12 +38,18 @@ Status: **brainstormed, not built yet.** This repo currently contains only `LICE
   1. A written workflow map: steps, inputs, outputs, tools, pain points.
   2. A prioritized list of automation candidates.
   3. The first one or two skills.
+
+  It builds those skills with the built-in **`skill-creator`** skill. It passes along the project context (`ORG_CONTEXT.md`, `WORKFLOW.md`, `REPO_SPEC.md` conventions) and a rough sense of how tech-savvy the user is, so the skills and their instructions fit that user. Where to record tech-savviness is not decided; the local config is the obvious place.
 - **`/sync-from-main`**. Brings the latest release tag of `main` into the user's branch.
   - It adopts common skills **with as few changes as possible**.
   - If a user's personal skill has a feature that didn't make it into the common skills, the agent suggests a **small personal skill that adds only that feature and calls the common skill**. The goal is for every user to reference the same workflows wherever possible.
   - This is also where deviation warnings get resolved (see below).
   - After syncing, it **runs the dist build script** and, if the user accesses skills through the GUI, prompts them to re-upload the changed zips.
-- **`/package-claude-skills-for-zach`**. The fallback when git or GitHub isn't working for a user. It zips the user's skills and docs into a file they can email to Zach, and notes in CLAUDE.md that the user is on the zip route. It must use Python `zipfile` (see the Cowork constraints).
+- **`/package-claude-skills-for-zach`**. The fallback for users who can't push to GitHub.
+  - It zips **the full repo as the user has updated it, including `.git`**, so their local commits on `user/<username>` come through intact. Zach then pushes the branch for them.
+  - It notes in CLAUDE.md that the user is on the zip route.
+  - It must use Python `zipfile` (see the Cowork constraints).
+  - Inferred, not confirmed: it should skip files excluded by `.gitignore` (user data, the local config), since those must never leave the user's machine through the repo.
 
 ### In Zach's personal repo (`~/Code_WSL/claude_code_skills`), NOT here
 
@@ -49,6 +57,8 @@ Status: **brainstormed, not built yet.** This repo currently contains only `LICE
   - Audits every user branch, including unprefixed new skills and `<user>_<skill>` forks. Skills that users are sharing with each other are strong candidates for promotion to main.
   - Builds standardized common skills on `main`.
   - Merges each user's partial workflow map into one org-level **`WORKFLOW.md`** on `main`. That file is the "how to use the combined skills together" documentation.
+  - **Reads `user/*` branches directly. There are no PRs.**
+  - Offers to **import emailed zips** from zip-only users. Zach pushes each as the user's `user/<username>` branch off `main`, preserving their local commits, before auditing.
   - Updates the changelog and cuts a release tag.
   - Optionally offers to merge a newer template release first. Zach sometimes declines when the org's current setup is working well.
   - **It must not hardcode the template's format.** It reads `REPO_SPEC.md` from the org repo at runtime, checks `spec_version` in the manifest, and **stops if the spec version is newer than it understands.** That way it always follows the current `claude_skillification` format and can handle org repos on different template versions.
@@ -57,9 +67,10 @@ Status: **brainstormed, not built yet.** This repo currently contains only `LICE
 
 - **Naming:**
   - Unprefixed skills are common skills, direct copies of `main`.
-  - A user who wants to change a common skill should create `<username>_<skill-name>`. Plain new personal skills are also allowed.
+  - A user who wants to change a common skill should create a fork named **`<username>-<skill-name>`**, with a single hyphen. Plain new personal skills are also allowed.
+  - Skill names use only lowercase letters, numbers, and single hyphens: no underscores and no `--`. This keeps them valid under Claude's skill-name rules.
+  - Because hyphens also appear inside skill names, **the manifest is the authority on a skill's origin.** Never infer origin by parsing the name.
   - Editing a common skill in place is allowed but discouraged. Wrapping it with a small personal skill is preferred.
-  - (Possible conflict with Claude's skill-name character rules; see Open Questions.)
 - **Skills manifest.** A manifest file records each skill's origin (common, fork, or personal), its parent skill, and the hash of the `main` version it is based on. A Python script compares each skill against that hash, so drift is detected deterministically. The agent then judges whether the drift is large.
 - **Deviation warnings:**
   - If a common skill was edited in place and differs substantially from main, warn the user when they use it. Keep warning until they say they don't care.
@@ -72,10 +83,13 @@ Status: **brainstormed, not built yet.** This repo currently contains only `LICE
   - Feedback, challenges, and upgrades are logged so `/consolidate-workflow` can use them.
 - **Context files:**
   - `ORG_CONTEXT.md` on the org repo's `main` holds the org's expectations and background. Everyone in that org can read it.
-  - A **gitignored local config** (exact filename TBD) holds per-user private context and the user's username.
-- **Private skills.** When building a skill, Claude asks whether it is private. Private skills are never committed. Shared skills must not contain client-specific details; those go in the local config or `ORG_CONTEXT.md`.
-- **User identity.** Defaults to the git username. If there is none (for example, a zip-only user), the agent asks for a short, stable name and saves it to the local config, and notes it in CLAUDE.md. It becomes the `<username>_` prefix.
-- **What gets committed: only `.md` (skills, CLAUDE, README, docs) and scripts (usually `.py`).** User data such as CSVs, PDFs, and docs must never be committed. Use an **allowlist `.gitignore`**: ignore `*`, then un-ignore directories, `*.md`, `*.py`, the manifest, and `dist/*.zip`. A Python pre-commit check should also reject large files. (A threshold around 1 MB was suggested but not confirmed.)
+  - A **gitignored local config** holds per-user private context and the user's username.
+- **Private skills.** When building a skill, Claude asks whether it is private.
+  - Private skills **live only in the user's Claude app**, uploaded through the GUI or saved from a proposal card. They are never stored in the repo folder, not even gitignored.
+  - Shared skills must not contain client-specific details; those go in the local config or `ORG_CONTEXT.md`.
+- **Public (repo) skills must run with the repo folder available.** They should always be run in Cowork or Claude Code with the repo folder connected, so they can update the repo: their own `SKILL.md`, scripts, `FEEDBACK.md`, the manifest, and `dist/`. Each public skill should check at startup that it can reach the repo folder. If it can't, it should tell the user how to connect the folder rather than silently running without it. (The startup check is inferred from this rule, not explicitly specified.)
+- **User identity.** Defaults to the git username. If there is none (for example, a zip-only user), the agent asks for a short, stable name and saves it to the local config, and notes it in CLAUDE.md. It becomes the `<username>-` prefix.
+- **What gets committed: only `.md` (skills, CLAUDE, README, docs) and scripts (usually `.py`).** User data such as CSVs, PDFs, and docs must never be committed. Use an **allowlist `.gitignore`**: ignore `*`, then un-ignore directories, `*.md`, `*.py`, the manifest, and `dist/*.zip`. A Python pre-commit check should also reject files over **1 MB**.
 - **`dist/*.zip` is committed on `main`.** This differs from `claude_code_skills`, which ignores `dist/`. GUI users get the zips by downloading the repo. Each release rebuilds `dist/` with a script. The agent is responsible for running the dist build script whenever skills change locally, and on every `/sync-from-main`.
 - **Versioning and revert.** Each consolidation is a release tag, and a changelog keyed by tag records what changed. If users dislike a change, it should be easy to go back to the previous tag/hash, or have Claude amend the commit to restore what was lost.
 - **Scripts over prose.** Always look for chances to move repeatable steps into scripts so workflows are reproducible once the data is standardized. Use Python unless there is a good reason not to.
@@ -100,7 +114,11 @@ Skills must work for Cowork users, not just Claude Code users:
 - **Device command timeout is about 120-180 s per call**, and each call gets a fresh shell. Long chained scripts that time out produce no output at all. Keep steps short and print progress.
 - **The agent cannot install skills into the user's account.** It can only propose a skill (a review card the user saves), or the user uploads a zip in Settings → Skills. Synced account skills appear in the cloud container as folders, so a skill must keep its bundled scripts and templates inside its own folder.
 
-Implication: the earlier idea that "the agent handles all git silently" only holds for Claude Code users. Cowork users will need some manual steps (see Open Questions).
+**Decided Cowork git path:**
+- **Standard:** the user installs GitHub Desktop and clones the org repo into a normal folder. They grant Cowork delete permission once, so the agent can commit in the mounted folder. The agent prepares commits, and the user pushes with GitHub Desktop.
+- **Not tech-savvy:** the user only makes local commits and sends Zach the zip from `/package-claude-skills-for-zach`.
+
+"The agent handles all git silently" only fully holds for Claude Code users.
 
 ## Explicitly rejected approaches
 
@@ -121,28 +139,26 @@ There is some real sequencing:
 1. **`REPO_SPEC.md`, the manifest schema, and the allowlist `.gitignore` first.** Every skill and script depends on the layout and naming rules.
 2. **Shared scripts:** dist build/validate, manifest hash and drift check, pre-commit size/allowlist check, and the Python zip used by the zip fallback. All must target Python 3.10 and the standard library.
 3. **User skills:** `/workflow-audit` first (the core skill), then `/package-claude-skills-for-zach`, then `/sync-from-main`, which depends on the manifest and drift check.
-4. **Onboarding prompt and README.** These need decisions on the Cowork git questions below.
+4. **Onboarding prompt and README.**
+   - There is **one generic onboarding prompt**, not one per org.
+   - It gets the user to set up Claude (Cowork or Claude Code) with access to the repo folder, following the decided Cowork git path.
+   - It tells the user how to upload the skills (`dist/*.zip`) to their Claude app.
 5. **`/consolidate-workflow` in `~/Code_WSL/claude_code_skills`** comes last, because it is written against `REPO_SPEC.md`.
+6. Before the first org repo is created, split this file: move the dev notes to `docs/TEMPLATE_DEVELOPMENT.md` and write the operational root `CLAUDE.md`.
+
+## Delegated to Claude Code (use best practices, no need to ask)
+
+- **File names and formats** for the local config, manifest, and changelog, and where per-user workflow maps live on `user/*` branches. Zach said "use best coding practices." Reasonable defaults, not decisions:
+  - a JSON manifest (stdlib-parseable on Python 3.10), explicitly un-ignored in the allowlist `.gitignore`;
+  - a `CHANGELOG.md` in Keep a Changelog style with one section per release tag;
+  - a gitignored local config file whose name makes clear it is local.
+
+  Record the choices in `REPO_SPEC.md`.
 
 ## Open questions
 
-These have not been decided. Ask Zach rather than picking silently.
-
-1. **The Cowork git workflow for novices.** Given the test results, what is the standard path?
-   - My recommendation, not confirmed: install GitHub Desktop and clone into a normal folder, approve Cowork's delete permission once so the agent can commit in the mounted folder, and push with GitHub Desktop.
-   - The alternative is that the agent works in a non-mounted clone and copies files across, but that loses `.git`.
-2. **Skill name characters.** Claude's skill spec may restrict names to lowercase letters, numbers, and hyphens, which would make `<user>_<skill>` invalid for GUI upload. (`claude_code_skills/build_context` uses an underscore, so this needs testing.) If underscores are rejected, use another separator such as `<user>--<skill>`.
-3. **Branch naming**, e.g. `user/<username>`. Do users ever open PRs, or does `/consolidate-workflow` just read branches directly? (Reading directly is inferred from the conversation, not confirmed.)
-4. **Where private skills live locally**: for example, a gitignored `private/` folder. Do they get zipped into a local, uncommitted `dist`?
-5. **What `/package-claude-skills-for-zach` includes.** Presumably the user's non-private skills, `FEEDBACK.md` files, the manifest, and the workflow map, but never data or the local config. How does Zach ingest an emailed zip into the org repo (commit it to a branch for that user)?
-6. **File names and format** for the local config, the manifest (JSON or YAML), the changelog, and where per-user workflow maps live on branches.
-7. **How `/workflow-audit` builds skills.** Use the built-in `skill-creator` skill, or a template inside this repo?
-8. **The onboarding prompt.** Is there one generic prompt with org-specific values filled in, or one per org repo? Where does it live (`ONBOARDING.md`?), and does it cover Claude Code users and Cowork users separately?
-9. **CLAUDE.md in org repos.** Org repos inherit this template's CLAUDE.md, but this file currently describes *building the template*. Before the first org repo is created, decide on a split. One option: an operational CLAUDE.md that org repos inherit, with template-development notes moved to something like `docs/TEMPLATE_DEVELOPMENT.md`.
-10. **License.** The template is MIT-licensed. Should private client org repos keep it, or drop or replace it?
-11. **The pre-commit large-file threshold.** About 1 MB was suggested but not confirmed.
+None remain from the brainstorm. Raise new ones with Zach as they come up during the build. Don't silently pick defaults on anything that changes user-facing behavior.
 
 ## Files and resources
 
-- `LICENSE`: MIT, © 2026 Zachary Cope. See Open Question 10.
 - `../claude_code_skills/` is Zach's personal skills repo and the **reference for layout and conventions**. Its `scripts/package_skills.py` validates frontmatter and builds `dist/<skill>.zip`, so reuse or adapt it. `/consolidate-workflow` gets added there.
