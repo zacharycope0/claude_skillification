@@ -1,0 +1,30 @@
+{
+  "layout": {
+    "dist_dir": "dist",
+    "feedback_dir": "feedback",
+    "skills_dir": "skills",
+    "workflows_dir": "workflows"
+  },
+  "skills": {
+    "package-claude-skills-for-zach": {
+      "base_hash": "sha256:1a9ccb4a05a70d6fbea7a5d42f51925f070d8e3f5dba541fc71134074a41c17a",
+      "deviation_ack": null,
+      "from_template": true,
+      "origin": "common"
+    },
+    "sync-from-main": {
+      "base_hash": "sha256:aa9d96f447c09934c69cd9c5f70fa3278e3c26026e480e465c127bfd8225c5b9",
+      "deviation_ack": null,
+      "from_template": true,
+      "origin": "common"
+    },
+    "workflow-audit": {
+      "base_hash": "sha256:0625b4166d05b0b171a599ba8edc17bc95aa4397b4695c06f4f7d3541cc94655",
+      "deviation_ack": null,
+      "from_template": true,
+      "origin": "common"
+    }
+  },
+  "spec_version": 1,
+  "template_version": "template-v0.1.0"
+}

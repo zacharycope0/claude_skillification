@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs the repo's pre-commit backstop (allowed file types, 1 MB limit, never the local config).
+root="$(git rev-parse --show-toplevel)"
+for py in python3 python py; do
+  # "-c pass" filters out the Windows Store python stub, which exists on PATH but doesn't run.
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "pass" >/dev/null 2>&1; then
+    exec "$py" "$root/scripts/precommit_check.py"
+  fi
+done
+echo "pre-commit: Python not found, skipping repo checks. Ask Claude to run scripts/precommit_check.py." >&2
+exit 0

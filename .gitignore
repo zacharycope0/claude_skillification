@@ -1,0 +1,19 @@
+# Allowlist .gitignore: ignore everything, then re-include only what this repo may contain.
+# User data (CSV, PDF, docs, spreadsheets, images...) must never live in the repo folder at all;
+# this file is a backstop, not the plan. See REPO_SPEC.md "User data".
+*
+!*/
+!*.md
+!*.py
+!.gitignore
+!.gitattributes
+!skills-manifest.json
+!dist/*.zip
+!.githooks/pre-commit
+
+# Never commit these, even if a rule above matches them.
+skillification.local.json
+__pycache__/
+*.pyc
+*:Zone.Identifier
+.DS_Store
