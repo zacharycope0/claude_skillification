@@ -65,8 +65,11 @@ Don't push the user to give up a personal feature. The aim is the smallest perso
 ## 5. Rebuild and reinstall
 
 1. Run `python3 scripts/build_dist.py`. It must end with no `FAIL` lines.
-2. If the user accesses skills through the **Claude app (GUI)**, list exactly which `dist/<skill>.zip` files changed (`git diff --name-only HEAD~1 -- dist/`, plus any rebuilt just now). Tell them to upload each one, **replacing** the old copy in their Claude app. Also mention any personal skills that are new.
+2. **Reinstall the changed skills in the Claude app, from the repo** (section 0 of `docs/SKILL_CONVENTIONS.md`).
+   - List exactly which skills changed: `git diff --name-only HEAD~1 -- dist/`, plus any rebuilt just now, plus any new personal skills from step 4.
+   - For each one, either propose the repo's `SKILL.md` word for word, or have the user upload `dist/<skill>.zip`. Either way it must **replace** the old copy.
+   - Never fix up an app copy by hand. If an app copy differs from the repo, the repo version is what gets installed. If the user had changes only in the app copy, bring those into the repo first, as a `<username>-` skill.
 
 ## End
 
-Follow "4. End" in `docs/SKILL_CONVENTIONS.md`: feedback question, commit, and push (or remind them to push). Tell the user which release they're now on.
+Follow "4. End" in `docs/SKILL_CONVENTIONS.md`: feedback question, commit, and push (or remind them to push). On the zip route, if step 4 created or changed any personal skills, have the user run `/package-skills-for-zach` and email Zach the zip. Tell the user which release they're now on.

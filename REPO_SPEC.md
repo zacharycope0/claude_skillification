@@ -13,7 +13,7 @@ REPO_SPEC.md              this file
 CLAUDE.md                 operational instructions for Claude in this repo
 README.md                 human overview
 ONBOARDING_PROMPT.md      the generic setup prompt users paste into Claude
-ORG_CONTEXT.md            org background/expectations (readable by everyone in the org)
+ORG_CONTEXT.md            org background/expectations, and how the repo is shared (zip | github)
 WORKFLOW.md               org-level map of the whole workflow and how the common skills fit together
 CHANGELOG.md              release history, one section per release tag
 skills-manifest.json      origin + hash of every skill (see Manifest)
@@ -34,14 +34,16 @@ The manifest's `layout` block repeats the folder names (`skills_dir`, `dist_dir`
 
 ## Skill names
 
-- Only lowercase letters, numbers, and **single** hyphens: `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 characters. No underscores, no `--`. This matches Claude's skill-name rules.
+- Only lowercase letters, numbers, and **single** hyphens: `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 characters. No underscores, no `--`. Names must **not contain `claude` or `anthropic`**; the Claude app refuses to save them. This matches Claude's skill-name rules.
 - The folder name must equal the `name:` in `SKILL.md` frontmatter.
 - **Common skills** (on `main`) have no user prefix: `grant-tracker`.
 - **Everything a user creates** carries their username as a prefix: `<username>-<skill-name>`.
   - A **fork** is a user's modified copy of a common skill: `jane-grant-tracker`.
   - A **personal** skill is a new skill, or a small wrapper that calls a common skill and adds one feature: `jane-weekly-report`.
 - Usernames follow the same character rules. Because hyphens also appear inside skill names, **the manifest, not the name, is the authority on origin.** Never parse a name to work out its origin.
-- **Private skills are never in the repo.** They live only in the user's Claude app.
+- **Skills are created and changed in the repo first, then installed into the Claude app from the repo** (a proposal card with the repo `SKILL.md` word for word, or `dist/<name>.zip`). App copies are never edited directly. See `docs/SKILL_CONVENTIONS.md` section 0.
+- **Private skills** are the only skills not in the repo. They are rare and live only in the user's Claude app.
+- Files a skill bundles are referenced by repo path (`skills/<name>/references/...`), because proposal-card installs carry only `SKILL.md`.
 
 ## SKILL.md
 
@@ -93,15 +95,15 @@ The manifest's `layout` block repeats the folder names (`skills_dir`, `dist_dir`
 
 ## Local config (`skillification.local.json`)
 
-Lives at the repo root and is gitignored. It is per user and is never committed. It **is** included in the zip that `/package-claude-skills-for-zach` makes, so Zach's consolidation can use it as context, but consolidation never commits it.
+Lives at the repo root and is gitignored. It is per user and is never committed. It **is** included in the zip that `/package-skills-for-zach` makes, so Zach's consolidation can use it as context, but consolidation never commits it.
 
 | Key | Meaning |
 |---|---|
 | `username` | short stable name, skill-name rules; the skill prefix and the `user/<username>` branch |
 | `display_name`, `email` | used for local git commits |
 | `tech_comfort` | `beginner` \| `intermediate` \| `advanced`; skills adapt their explanations |
-| `git_route` | `claude-code` (agent can push) \| `github-desktop` (agent commits, user pushes) \| `zip` (local commits, emails zip to Zach) |
-| `data_dir` | where the user's data lives, **outside** the repo; relative paths are relative to the repo root |
+| `git_route` | `claude-code` (agent can push) \| `github-desktop` (agent commits, user pushes) \| `zip` (local commits, emails zip to Zach). Chosen from `ORG_CONTEXT.md` → "How this repo is shared" |
+| `data_dir` | where the user's data lives, **outside** the repo; relative paths are relative to the repo root. Default `../<repo>-data`. In Cowork, where `../` of the repo mount isn't the real parent folder, the scripts fall back to `<connected parent folder>/<repo>-data`. Never store a `/sessions/...` path, because those change every Cowork session |
 | `private_context` | free text Claude may use but must never write into committed files |
 | `feedback_muted` | list of skill names whose end-of-run feedback question is muted |
 

@@ -39,7 +39,8 @@ The goal is for small, non-technical orgs to end up with their own software, aut
 - **Repo skills need the repo folder connected,** because they update it. Each checks for the folder at startup.
 - **User data never lives in the repo folder.** It goes in `data_dir`, by default `../<repo>-data`. The allowlist `.gitignore` and the pre-commit check (allowed file types, 1 MB limit, never the local config) are backstops.
 - **`dist/*.zip` is committed.** Unlike `claude_code_skills`, the zips are committed so GUI users can download them with the repo. They are deterministic, so unchanged skills produce no diff.
-- **The zip route.** Users who can't push run `/package-claude-skills-for-zach`. It zips the whole repo, including `.git` and the local config. `/consolidate-workflow` imports the zip as a `user/<username>` branch, reads the local config for context, and never commits it.
+- **Sharing method per org** (`ORG_CONTEXT.md` → "How this repo is shared"): `zip` or `github`. For non-technical orgs Zach often uses **zip**. He emails each user a repo zip (`package_for_zach.py --no-local-config`), Claude commits locally, and the user emails work back with `/package-skills-for-zach`. On the zip route, Claude never brings up GitHub or cloning. `/consolidate-workflow` imports user zips as `user/<username>` branches, reads the local config for context, and never commits it.
+- **The repo is where skills are made; the Claude app only holds copies** (decided 2026-11-09 after the first Cowork onboarding test). Cowork can install skills itself (proposal cards). Without explicit rules it would build and manage skills in the app, where Zach never sees them. Every skill is therefore created and changed in `skills/<username>-<name>/` first, installed from the repo word for word, and sent to Zach. The rule is stated in the root `CLAUDE.md` (which Cowork loads), section 0 of `docs/SKILL_CONVENTIONS.md`, `ONBOARDING_PROMPT.md`, and each skill.
 - **Releases and revert.** Users sync to release tags, not the tip of `main`. To revert, go back to the previous tag, or fix forward with a new release.
 - **Prefer scripts to prose,** in Python 3.10 with the standard library only, for every repeatable step.
 - **No LICENSE file**, deliberately, so private client repos don't inherit an open-source license.
@@ -69,7 +70,8 @@ The standard git path is: the user clones with GitHub Desktop, grants Cowork del
 - **One `/integrate-user-changes-to-main` skill for both directions.** It was split into `/sync-from-main`, run by the user, and `/consolidate-workflow`, run by Zach.
 - **Attaching `dist/` zips to GitHub Releases.** They are committed instead.
 - **Asking for feedback after every run with no mute.**
-- **Underscores or `--` in skill names.** These may be invalid under Claude's skill-name rules.
+- **Underscores, `--`, or the words "claude"/"anthropic" in skill names.** The Claude app refuses them. `package-claude-skills-for-zach` was renamed `package-skills-for-zach` for this reason.
+- **Managing skills directly in the Claude app.** Skills made or edited only there never reach the repo or Zach.
 - **Hand-editing a conflicted manifest.** `scripts/merge_manifest.py` resolves conflicts deterministically.
 
 ## Working on the template
@@ -111,7 +113,10 @@ The standard git path is: the user clones with GitHub Desktop, grants Cowork del
 6. On GitHub:
    - Protect `main` (Settings → Branches → add a rule: restrict pushes to Zach, no force pushes).
    - Invite users as collaborators with write access.
-7. Send each user `ONBOARDING_PROMPT.md` and the repo link. Zip-route users get a zip of the repo instead.
+7. Set **Sharing method** in `ORG_CONTEXT.md`.
+8. Send each user `ONBOARDING_PROMPT.md`:
+   - **github:** send the repo link along with it.
+   - **zip:** send a repo zip made with `python3 scripts/package_for_zach.py --no-local-config --out <folder>`. It includes `.git` (so commits work) and leaves out your local config.
 
 ## Files and resources
 

@@ -7,6 +7,8 @@ description: Interviews the user about the part of their organization's workflow
 
 You help someone who is probably **not technical** turn the work they actually do into Claude skills. They may own only a small slice of a bigger org workflow. Your job is to find their slice, show them what you could take off their plate, prove it by doing it once, and only then make it a skill.
 
+**Every skill you build here is created in the repo folder, never only in the Claude app.** The repo is how Zach and the rest of the team get it. Read section 0 of `docs/SKILL_CONVENTIONS.md` before building anything.
+
 **First, follow "1. Start" in `docs/SKILL_CONVENTIONS.md`.** That means finding the repo, loading the user, and checking for deviation. Throughout, match your explanations to the user's `tech_comfort` level. With a `beginner`, never say "branch", "commit", "frontmatter", or "manifest" unless they ask.
 
 ## Phase 1: Learn their slice
@@ -30,7 +32,7 @@ You help someone who is probably **not technical** turn the work they actually d
 
 ## Phase 2: Write the workflow map
 
-Write `workflows/<username>.md` using `references/workflow_map_template.md`, with:
+Write `workflows/<username>.md` using the template at `skills/workflow-audit/references/workflow_map_template.md` (in the repo folder), with:
 
 - **The workflow map:** steps, inputs, outputs, tools, handoffs, and pain points.
 - **Automation candidates**, prioritized. Score each by time saved × how often it happens × how repeatable it is, minus risk. For each one, say what you would do and what would stay with the user. Mark which candidates could be mostly a **Python script** once the data is in a standard format. Those are the most repeatable and the best value.
@@ -44,23 +46,23 @@ Show the user the top 3 candidates in plain language and ask which one they'd li
 2. **Ask how it went.** Was the result right? What would they change? Iterate until they are happy, or until it's clear the task isn't a good fit. If it isn't, say so, log it with `python3 scripts/feedback.py log workflow-audit --kind challenge --text "..."`, and offer the next candidate.
 3. **Only if they like it, turn it into a skill:**
    - **Check that it doesn't already exist.** If a common skill already does most of it, build a small personal skill that **calls the common skill** and adds only what's different. See section 3 of `docs/SKILL_CONVENTIONS.md`.
-   - **Ask whether it's private.** A private skill is never stored in the repo; give it to them for their Claude app only, and skip the steps below.
+   - **It goes in the repo.** Only treat it as private if the user says it must be. Even then, first try moving the sensitive details into `private_context` or the data folder so the skill can still live in the repo (section 0 of `docs/SKILL_CONVENTIONS.md`).
    - **Name it** `<username>-<short-task-name>`: lowercase, single hyphens, for example `jane-grant-deadline-tracker`.
-   - **Build it with the `skill-creator` skill** if it's available. Otherwise, follow `REPO_SPEC.md`. Give skill-creator:
+   - **Build it with the `skill-creator` skill** if it's available. Otherwise, follow `REPO_SPEC.md`. **Tell skill-creator to write the skill into the repo folder `skills/<name>/` and not to save or install it in the Claude app itself.** Installing happens below, from the repo. Give skill-creator:
      - what you learned here (the task, the inputs and outputs, the steps that worked, the scripts you wrote);
      - the user's `tech_comfort`, so the skill's wording fits them;
-     - the repo rules: the folder is `skills/<name>/`, scripts go in `skills/<name>/scripts/`, the data folder is read at runtime, there are no client-specific details, and the skill follows `docs/SKILL_CONVENTIONS.md`. In particular, the new SKILL.md must tell Claude to do the Start steps and the End feedback, rebuild, and commit steps.
+     - the repo rules: the folder is `skills/<name>/`, and scripts go in `skills/<name>/scripts/`, referenced by that repo path. The data folder is read at runtime. There are no client-specific details. The name never contains "claude" or "anthropic". The skill follows `docs/SKILL_CONVENTIONS.md`. In particular, the new SKILL.md must tell Claude to do the Start steps and the End feedback, rebuild, reinstall, commit, and send steps, and to make any future change in the repo first.
    - **Register and build:**
      - `python3 scripts/manifest.py register <name> --origin personal [--uses <common-skill>]`
      - `python3 scripts/build_dist.py <name>`
-   - **Install it.** Explain how they get the skill in their Claude app. If this environment can propose or save a skill directly, offer that. Otherwise they upload `dist/<name>.zip` in the Claude app's skills settings.
+   - **Install it from the repo.** If this environment can propose skills, propose the repo's `SKILL.md` word for word. Otherwise the user uploads `dist/<name>.zip` in the Claude app's skills settings. Never write a different version into the app.
    - **Add the skill to their workflow map**, next to the step it automates.
 4. **Build at most one or two skills per session.** List the rest as next candidates in the map.
 
 ## End
 
-Follow "4. End" in `docs/SKILL_CONVENTIONS.md`: the feedback question, a dist rebuild, and a commit with a message like `workflow-audit: map <username>'s workflow, add <skill>`. Finally, tell the user:
+Follow "4. End" in `docs/SKILL_CONVENTIONS.md`: the feedback question, a dist rebuild, reinstalling from the repo, and a commit with a message like `workflow-audit: map <username>'s workflow, add <skill>`. On the zip route, have the user run `/package-skills-for-zach` and email Zach the zip before you finish. Finally, tell the user:
 
 - They can run the new skill by name, or just describe the task.
-- They can ask for changes to it any time.
+- They can ask for changes to it any time. Changes are made in the skills folder first, then the app copy is replaced.
 - Running `/workflow-audit` again later picks up where this session left off.
