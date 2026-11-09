@@ -17,6 +17,7 @@ from pathlib import Path
 SPEC_VERSION = 1
 MANIFEST_NAME = "skills-manifest.json"
 LOCAL_CONFIG_NAME = "skillification.local.json"
+RESERVED_NAME_WORDS = ("claude", "anthropic")  # the Claude app refuses skill names containing these
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_NAME_LEN = 64
 MAX_DESCRIPTION_LEN = 1024
@@ -142,6 +143,9 @@ def name_problems(name: str) -> list[str]:
     probs = []
     if not NAME_RE.match(name):
         probs.append(f"{name!r} must use only lowercase letters, numbers and single hyphens (no underscores, no '--')")
+    for word in RESERVED_NAME_WORDS:
+        if word in name:
+            probs.append(f"{name!r} contains the reserved word {word!r}; the Claude app won't save it")
     if len(name) > MAX_NAME_LEN:
         probs.append(f"{name!r} is longer than {MAX_NAME_LEN} characters")
     return probs
@@ -197,11 +201,30 @@ def current_username(root: Path) -> str | None:
     return load_local_config(root).get("username")
 
 
+def cowork_parent_data_dir(root: Path) -> Path | None:
+    """In Cowork each connected folder is mounted separately under $HOME/mnt, so `../` of the repo is not the real
+    parent folder. If the repo's parent folder is also connected, return <parent mount>/<repo>-data."""
+    mnt = Path.home() / "mnt"
+    if root.parent != mnt or not mnt.is_dir():
+        return None
+    for d in sorted(mnt.iterdir()):
+        if d.is_dir() and d != root and (d / root.name).is_dir():
+            return d / f"{root.name}-data"
+    return None
+
+
 def data_dir(root: Path, cfg: dict | None = None) -> Path:
+    """The user's data folder (outside the repo). Stored relative to the repo (default ../<repo>-data) so it works on
+    Windows, in Claude Code, and across Cowork sessions, whose mount paths change every session."""
     cfg = cfg if cfg is not None else load_local_config(root)
     raw = cfg.get("data_dir") or f"../{root.name}-data"
     p = Path(raw)
-    return (p if p.is_absolute() else root / p).resolve()
+    p = (p if p.is_absolute() else root / p).resolve()
+    if not p.exists():
+        alt = cowork_parent_data_dir(root)
+        if alt is not None:
+            return alt
+    return p
 
 
 # ---------- git ----------

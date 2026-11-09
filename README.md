@@ -8,7 +8,7 @@ A template for an organization's shared **Claude skills** repo. Anyone at the or
 2. **`/workflow-audit`.** Claude asks about the work you do, writes it up, suggests what it could take off your plate, does one task with you, and if you like the result, saves it as a skill.
 3. **Use and improve.** Your skills ask for quick feedback at the end of each run, and you can mute that. You can ask Claude to change a skill anytime. Your work is saved on your own branch.
 4. **`/sync-from-main`.** When Zach releases the standardized team skills, this brings them into your copy and keeps your personal tweaks as small add-ons.
-5. **Can't get GitHub working?** Run `/package-claude-skills-for-zach` and email Zach the zip it makes.
+5. **Can't get GitHub working?** Run `/package-skills-for-zach` and email Zach the zip it makes.
 
 **Your files** (spreadsheets, PDFs, documents) go in the data folder next to this repo, never inside it.
 
