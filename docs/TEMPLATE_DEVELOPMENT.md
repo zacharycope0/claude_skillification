@@ -80,7 +80,7 @@ The standard git path is: the user clones with GitHub Desktop, grants Cowork del
   1. `python3 scripts/build_dist.py`
   2. `python3 scripts/manifest.py rehash`. The template's `main` is like an org `main`: base hashes must equal the current hashes.
   3. `python3 scripts/build_dist.py --check`, which must pass before committing.
-- **Spec changes:** update `REPO_SPEC.md`. If old readers would break, also bump `SPEC_VERSION` in `scripts/skillify_common.py`, `spec_version` in `REPO_SPEC.md` and the manifest, and `SUPPORTED_SPEC_VERSIONS` in `~/Code_WSL/claude_code_skills/consolidate-workflow/scripts/audit_branches.py`. Add a `CHANGELOG.md` entry.
+- **Spec changes:** update `REPO_SPEC.md`. If old readers would break, also bump `SPEC_VERSION` in `scripts/skillify_common.py`, `spec_version` in `REPO_SPEC.md` and the manifest, and `SUPPORTED_SPEC_VERSIONS` in `~/.claude/skills/consolidate-workflow/scripts/audit_branches.py`. Add a `CHANGELOG.md` entry.
 - **Testing:** the scripts have no unit tests yet. Run an end-to-end check in a scratch copy:
   1. `git init` and tag `v0.1.0`.
   2. Run `setup_user.py`, then add a personal skill.
